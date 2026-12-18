@@ -15,6 +15,7 @@ from views import (
     pipeline,
     predictions,
     trends,
+    streaming_replay,
 )
 
 st.set_page_config(
@@ -32,9 +33,14 @@ st.markdown(STYLE, unsafe_allow_html=True)
 with st.sidebar:
     brand()
     mode = st.selectbox(
-        "Source de restitution", ["Historique", "Base connectée"], key="mode"
+        "Source de restitution",
+        ["Historique", "Base connectée", "Streaming Replay"],
+        key="mode",
     )
     st.divider()
+if mode == "Streaming Replay":
+    streaming_replay.render()
+    st.stop()
 if mode == "Base connectée":
     connected.render()
     st.stop()

@@ -1,0 +1,43 @@
+# Overlay: docker compose -f docker-compose.yml -f streaming/compose.yml ...
+services:
+  spark-master:
+    ports: !override
+      - "127.0.0.1:18080:8080"
+  replay-consumer:
+    image: trendcast-spark:3.5.7
+    hostname: replay-consumer
+    entrypoint: ["/opt/spark/bin/spark-submit"]
+    command:
+      - --master
+      - spark://spark-master:7077
+      - --conf
+      - spark.driver.host=replay-consumer
+      - --conf
+      - spark.cores.max=2
+      - --conf
+      - spark.jars.ivy=/opt/spark/.ivy2
+      - --conf
+      - spark.jars.ivySettings=/opt/trendcast/ivysettings.xml
+      - --packages
+      - org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.7
+      - /opt/trendcast/streaming/replay_consumer.py
+    environment:
+      PYTHONPATH: /opt/trendcast
+      HADOOP_CONF_DIR: /opt/hadoop-conf
+      HADOOP_USER_NAME: hadoop
+      TRENDCAST_MODEL_URI: hdfs://namenode:9000/trendcast/models/wikimedia_next_day_views/candidates/hala-j1-20261126-v1
+      TRENDCAST_REPLAY_DB: /replay/replay.sqlite3
+      TRENDCAST_REPLAY_CHECKPOINT: hdfs://namenode:9000/trendcast/replay/checkpoints/hot-path-v1
+    volumes:
+      - ./streaming:/opt/trendcast/streaming:ro
+      - ./shared_data/replay:/replay
+      - spark_ivy:/opt/spark/.ivy2
+    depends_on:
+      kafka:
+        condition: service_healthy
+      spark-master:
+        condition: service_healthy
+      spark-worker-1:
+        condition: service_started
+      spark-worker-2:
+        condition: service_started

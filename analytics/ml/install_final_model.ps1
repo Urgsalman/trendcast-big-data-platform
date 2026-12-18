@@ -28,8 +28,16 @@ $nodeTemp = "/tmp/trendcast-ml-$id"
 function Invoke-Checked {
     param([string] $Program, [string[]] $CommandArgs)
 
-    $output = & $Program @CommandArgs 2>&1
-    $code = $LASTEXITCODE
+    # Windows PowerShell 5 treats native stderr progress as an error record.
+    # Check the process exit code while preserving the caller's preference.
+    $previousPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        $output = & $Program @CommandArgs 2>&1
+        $code = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $previousPreference
+    }
     if ($code -ne 0) {
         throw "$Program a échoué (code $code). $($output -join [Environment]::NewLine)"
     }
