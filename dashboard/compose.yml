@@ -1,0 +1,13 @@
+services:
+  dashboard:
+    build:
+      context: ..
+      dockerfile: dashboard/Dockerfile
+    ports:
+      - "127.0.0.1:${TRENDCAST_DASHBOARD_PORT:-8501}:8501"
+    volumes:
+      - ../shared_data:/app/shared_data:ro
+    environment:
+      TRENDCAST_NAMENODE_HTTP: http://namenode:9870
+      TRENDCAST_SPARK_HTTP: http://spark-master:8080
+      TRENDCAST_KAFKA: kafka:29092
